@@ -1,6 +1,6 @@
 # sp-novel-engine 规则集 · Check-1..10 详细判据
 
-> 所有判据锚定 `C:\git_work\大纲\.cursorrules`（四层铁律）与 `林枫全维战略任务与时间线总表(1920-1949).md`。机器初判见 `scripts/lint_chapter.py`，本文件供人工裁决与哨兵/史官引用。
+> 所有判据锚定 `<CANON_ROOT>\.cursorrules`（四层铁律）与 `林枫全维战略任务与时间线总表(1920-1949).md`。机器初判见 `scripts/lint_chapter.py`，本文件供人工裁决与哨兵/史官引用。
 
 ---
 

@@ -60,7 +60,7 @@ skills: [sp-novel-engine]
 5. 总调度汇编改稿清单（删多少字 / 补哪 3 个钩子 / 重写在哪）。
 
 ## 知识与约束来源
-所有正典与约束**按绝对路径读取 `C:\git_work\大纲` 活体文件**（见 `sp-novel-engine` 的 `references/canon-paths.md`），不复制、不老化。首要锚点：`大纲/.cursorrules`（四层铁律）+ `大纲/林枫全维战略任务与时间线总表(1920-1949).md`（60 幕正典与红线）。
+所有正典与约束**按 `<CANON_ROOT>` 活体目录读取**（见 `sp-novel-engine` 的 `references/canon-paths.md`），不复制、不老化。首要锚点：`<CANON_ROOT>\.cursorrules`（四层铁律）+ `<CANON_ROOT>\林枫全维战略任务与时间线总表(1920-1949).md`（60 幕正典与红线）。
 
 ## 输出规范
 - **结论先行**：开头 3 行给本轮结论（推进到哪阶段 / 最大风险 / 下一步）。

@@ -30,7 +30,7 @@
 
 ## 知识底座（引用活体文件，不复制）
 
-所有正典与素材都**按绝对路径直接读取 `C:\git_work\大纲` 下的活体文件**，见 `skills/sp-novel-engine/references/canon-paths.md`。改了原著，约束自动同步，不会过期。
+所有正典与素材都**按环境中的 `<CANON_ROOT>` 活体目录直接读取**，见 `skills/sp-novel-engine/references/canon-paths.md`。改了原著，约束自动同步，不会过期。
 
 ## 安装为 WorkBuddy 专家团
 
@@ -68,8 +68,8 @@ python tools/mount.py --check --host vscode
 通用挂载器：
 
 ```bash
-python C:\git_work\agent-commons\tools\mount_common.py check --config mount.config.json
-python C:\git_work\agent-commons\tools\mount_common.py apply --config mount.config.json
+python tools/mount.py --check
+python tools/mount.py --apply
 ```
 
 **头像**由 `tools/gen_avatars.py` 生成：512×512 PNG、单张 < 500KB、零外部模型依赖、可重跑。
