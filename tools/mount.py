@@ -33,6 +33,27 @@ WB_MARKET_ROOT = WB_HOME / "plugins" / "marketplaces" / "my-experts"
 WB_MARKET = WB_MARKET_ROOT / "plugins"
 WB_CACHE = WB_HOME / "plugins" / "cache" / "my-experts"
 MARKET_JSON = WB_MARKET_ROOT / ".codebuddy-plugin" / "marketplace.json"
+VSCODE_SKILL = Path.home() / ".copilot" / "skills" / "sp-novel-engine"
+PORTABLE_HOSTS = {
+    "qoder-cn": (".qoder-cn", ".qoder"),
+    "qoder": (".qoder", ".qoder"),
+    "claude": (".claude", ".claude"),
+    "cursor": (".cursor", ".cursor"),
+    "kiro": (".kiro", ".kiro"),
+    "opencode": (".config/opencode", ".opencode"),
+    "codebuddy": (".codebuddy", ".codebuddy"),
+    "cline": (".cline", ".cline"),
+    "grok": (".grok", ".grok"),
+    "zed": (".agents", ".agents"),
+    "kimi-code": (".kimi-code", ".kimi-code"),
+    "zcode": (".zcode", ".zcode"),
+    "trae-global": (".trae", ".trae"),
+    "windsurf": (".codeium/windsurf", ".windsurf"),
+    "qoderwork": (".qoderwork", None),
+    "comate": (".comate", ".comate"),
+    "vscode": (".copilot", ".github"),
+}
+HOSTS = ("all", "skills", "expert", "codex", "codex-expert", "trae", "antigravity", *PORTABLE_HOSTS)
 
 EXPERT_NAME = "novel-architect"
 PLUGIN_REL = ".codebuddy-plugin/plugin.json"
@@ -367,10 +388,100 @@ def targets(root: Path | None = None) -> list[tuple[str, Path, dict[str, Path]]]
     return out
 
 
+def vscode_target(root: Path | None = None) -> tuple[str, Path, dict[str, Path]]:
+    root = root or REPO_ROOT
+    plan: dict[str, Path] = {}
+    skill_root = root / "skills" / "sp-novel-engine"
+    for item, rel in _walk(skill_root):
+        if item.is_file() and not _is_link(item):
+            plan[rel.as_posix()] = item
+    return f"vscode/{EXPERT_NAME}", VSCODE_SKILL, plan
+
+
+def workbuddy_skill_target(root: Path | None = None) -> tuple[str, Path, dict[str, Path]]:
+    root = root or REPO_ROOT
+    plan: dict[str, Path] = {}
+    source = root / "skills" / "sp-novel-engine"
+    for item, rel in _walk(source):
+        if item.is_file() and not _is_link(item):
+            plan[rel.as_posix()] = item
+    return f"workbuddy-skills/{EXPERT_NAME}", Path.home() / ".workbuddy" / "skills" / "sp-novel-engine", plan
+
+
+def host_initialized(host: str) -> bool:
+    if host == "vscode":
+        root = Path.home() / ".copilot"
+        return root.is_dir() or (root / "skills").is_dir()
+    if host == "codex" or host == "codex-expert":
+        return (Path.home() / ".codex").is_dir()
+    if host == "trae":
+        root = Path.home() / ".trae-cn"
+        return root.is_dir() and any((root / name).is_file() for name in ("argv.json", "plugin-config.json", "installed-plugins.json"))
+    if host == "antigravity":
+        root = Path.home() / ".gemini"
+        return (root / "config" / "plugins").is_dir() or (root / "antigravity").is_dir()
+    if host not in PORTABLE_HOSTS:
+        return False
+    user_dir, _ = PORTABLE_HOSTS[host]
+    root = Path.home() / user_dir
+    managed = root / "skills"
+    return root.is_dir() and (
+        any((root / name).is_file() for name in ("argv.json", "settings.json", "config.json", "config.toml", "opencode.json"))
+        or managed.is_dir()
+    )
+
+
+def portable_target(host: str, project: Path | None = None, root: Path | None = None) -> tuple[str, Path, dict[str, Path]]:
+    root = root or REPO_ROOT
+    if host not in PORTABLE_HOSTS:
+        return "", Path(), {}
+    user_dir, project_dir = PORTABLE_HOSTS[host]
+    host_root = (project if project is not None else Path.home()) / (project_dir if project is not None and project_dir else user_dir)
+    skill_root = host_root / "skills" / "sp-novel-engine"
+    plan: dict[str, Path] = {}
+    source = root / "skills" / "sp-novel-engine"
+    for item, rel in _walk(source):
+        if item.is_file() and not _is_link(item):
+            plan[rel.as_posix()] = item
+    return f"{host}/{EXPERT_NAME}", skill_root, plan
+
+
+def special_target(host: str, root: Path | None = None) -> tuple[str, Path, dict[str, Path]]:
+    root = root or REPO_ROOT
+    roots = {
+        "codex": Path.home() / ".codex" / "skills",
+        "codex-expert": Path.home() / ".codex" / "skills",
+        "trae": Path.home() / ".trae-cn" / "skills",
+        "antigravity": Path.home() / ".gemini" / "config" / "plugins",
+    }
+    if host not in roots:
+        return "", Path(), {}
+    plan: dict[str, Path] = {}
+    source = root / "skills" / "sp-novel-engine"
+    for item, rel in _walk(source):
+        if item.is_file() and not _is_link(item):
+            plan[rel.as_posix()] = item
+    return f"{host}/{EXPERT_NAME}", roots[host] / "sp-novel-engine", plan
+
+
 def main(argv: list[str] | None = None) -> int:
+    help_aliases = {"?", "-?", "--?", "/?", "-h", "--h", "/h", "h",
+                    "help", "-help", "--help", "/help"}
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if len(raw_argv) == 1 and raw_argv[0].lower() in help_aliases:
+        argv = ["--help"]
+    else:
+        argv = ["--help" if item.lower() in help_aliases else item for item in raw_argv]
     parser = argparse.ArgumentParser(description="挂载星火小说架构师专家包到 WorkBuddy，或只检漂移")
     parser.add_argument("--check", action="store_true", help="只比对不落盘（默认行为）")
     parser.add_argument("--apply", action="store_true", help="写入落点（含注册表）")
+    parser.add_argument(
+        "--host",
+        choices=HOSTS,
+        default="all",
+        help="选择宿主；默认 all，与 cw-alm 同一平台表",
+    )
+    parser.add_argument("--project", type=Path, help="为项目范围宿主指定现有项目目录")
     parser.add_argument(
         "--heal",
         action="store_true",
@@ -403,6 +514,9 @@ def main(argv: list[str] | None = None) -> int:
     reg_label = "workbuddy-registry/novel-architect"
 
     if args.heal:
+        if args.host == "vscode":
+            print("HEAL 不适用于 VS Code；VS Code 使用 --apply / --check", file=sys.stderr)
+            return EXIT_USAGE
         healed: list[str] = []
         for _, dest, target_plan in targets():
             restored = heal_settings(target_plan, dest)
@@ -419,7 +533,30 @@ def main(argv: list[str] | None = None) -> int:
 
     results = []
     drifted = 0
-    for label, dest, target_plan in targets():
+    mount_targets = []
+    if args.host in ("expert", "all"):
+        mount_targets.extend(targets())
+    if args.host in ("skills", "all"):
+        mount_targets.append(workbuddy_skill_target())
+    if args.host == "vscode":
+        mount_targets.append(vscode_target())
+    elif args.host in PORTABLE_HOSTS:
+        project = args.project.resolve() if args.project is not None else None
+        if project is not None and not project.is_dir():
+            print(f"失败：项目目录不存在 {project}", file=sys.stderr)
+            return EXIT_USAGE
+        mount_targets.append(portable_target(args.host, project))
+    elif args.host in ("codex", "codex-expert", "trae", "antigravity"):
+        mount_targets.append(special_target(args.host))
+    elif args.host == "all":
+        mount_targets.append(vscode_target())
+        for host in PORTABLE_HOSTS:
+            if host != "vscode" and host_initialized(host):
+                mount_targets.append(portable_target(host))
+        for host in ("codex", "codex-expert", "trae", "antigravity"):
+            if host_initialized(host):
+                mount_targets.append(special_target(host))
+    for label, dest, target_plan in mount_targets:
         problems = diff(target_plan, dest)
         drifted += bool(problems)
         results.append(
@@ -430,20 +567,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"APPLY {label:<44} files={written}")
             for rel in stripped:
                 print(f"       已剥离链接 {rel}（防写穿源仓）", file=sys.stderr)
-    results.append(
-        {
-            "target": reg_label,
-            "path": str(MARKET_JSON),
-            "files": 1,
-            "ok": not reg_problems,
-            "problems": reg_problems,
-        }
-    )
-    drifted += bool(reg_problems)
+    if args.host in ("workbuddy", "all"):
+        results.append(
+            {
+                "target": reg_label,
+                "path": str(MARKET_JSON),
+                "files": 1,
+                "ok": not reg_problems,
+                "problems": reg_problems,
+            }
+        )
+        drifted += bool(reg_problems)
 
-    if args.apply and reg_problems:
-        registry_apply(plugin)
-        print(f"APPLY {reg_label:<44} 已补回注册项")
+        if args.apply and reg_problems:
+            registry_apply(plugin)
+            print(f"APPLY {reg_label:<44} 已补回注册项")
 
     if args.json:
         print(json.dumps({"ok": not drifted, "targets": results}, ensure_ascii=False, indent=2))

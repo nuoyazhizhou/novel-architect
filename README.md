@@ -55,6 +55,23 @@ auto-generated 的，会周期性重写并把不在视野里的包标成孤儿�
 全量 `--apply` 会删掉应用写进落点的运行时数据，`--heal` 不会。删除后跑一次即可，反复跑幂等。
 挂载工具只搬包内容；`rules/`、`tools/`、`tests/`、`.git/` 明确排除，避免把维护工具投进宿主。
 
+VS Code Copilot 可执行：
+
+```bash
+python tools/mount.py --apply --host vscode
+python tools/mount.py --check --host vscode
+```
+
+宿主平台与 `cw-alm` 一致：除 VS Code 外还支持 `all`、`workbuddy`、`skills`、
+`expert`、`codex`、`codex-expert`、`trae`、`antigravity` 以及各可移植宿主。
+
+通用挂载器：
+
+```bash
+python C:\git_work\agent-commons\tools\mount_common.py check --config mount.config.json
+python C:\git_work\agent-commons\tools\mount_common.py apply --config mount.config.json
+```
+
 **头像**由 `tools/gen_avatars.py` 生成：512×512 PNG、单张 < 500KB、零外部模型依赖、可重跑。
 改配色后跑 `python tools/gen_avatars.py`，再 `--apply` 同步落点。
 `mount.py` 会在挂载前校验头像规格、team 元数据自洽（`settings.json.agent` 必须等于
