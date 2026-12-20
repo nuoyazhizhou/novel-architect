@@ -295,6 +295,8 @@ def heal_settings(plan: dict[str, Path], dest: Path) -> str | None:
     src = plan.get("settings.json")
     if src is None:
         return None
+    if _is_link(dest):
+        return None  # 落点是链接：写入会穿透到源仓，不能碰
     target = dest / "settings.json"
     if target.is_file() and sha256(target) == sha256(src):
         return None
@@ -563,6 +565,11 @@ def main(argv: list[str] | None = None) -> int:
             {"target": label, "path": str(dest), "files": len(target_plan), "ok": not problems, "problems": problems}
         )
         if args.apply:
+            if _is_link(dest):
+                # 映射落点（Junction 指向源仓）：copy2 穿透后是「拷贝给同一文件」
+                # 必报 WinError 32，且删除/清理会穿透源仓；内容天然同步，整体跳过。
+                print(f"SKIP  {label:<44} files={len(target_plan)}（映射落点，不拷不删）")
+                continue
             written, stripped = apply(target_plan, dest)
             print(f"APPLY {label:<44} files={written}")
             for rel in stripped:
