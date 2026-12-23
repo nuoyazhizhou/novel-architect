@@ -84,7 +84,7 @@ python tools/mount.py --apply
 仓库自检：
 
 ```bash
-C:/Python314/python.exe -m pytest tests/ -q              # 20 例：包边界 / 元数据 / 头像 / 漂移 / 写穿 / 注册表 / 自愈
+python -m pytest tests/ -q                               # 20 例：包边界 / 元数据 / 头像 / 漂移 / 写穿 / 注册表 / 自愈
 python tools/gen_avatars.py --check                      # 6 张头像规格
 python tools/mount.py --check                            # 两个落点 + 注册表与仓一致
 python tools/mount.py --check-source                     # CI：只验仓内源，不依赖宿主落点
